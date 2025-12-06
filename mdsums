@@ -1,0 +1,7 @@
+fb9b48ecea45a4a3b89a33f24d72d305  ./usr/bin/zstd
+f96f2accbe640e420a7cfd312d411732  ./usr/bin/zstdless
+4e16657238c1d51e2067380425cea68c  ./usr/bin/zstdgrep
+75d27db19a3610506cbe81c4c6fd31d1  ./usr/lib/libzstd.a
+1643bc910c918b9747d0a0b159666200  ./usr/lib/libzstd.so
+1643bc910c918b9747d0a0b159666200  ./usr/lib/libzstd.so.1.5.5
+1643bc910c918b9747d0a0b159666200  ./usr/lib/libzstd.so.1

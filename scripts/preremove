@@ -1,0 +1,42 @@
+#!/bin/bash
+# preremove script для zstd 1.5.5
+# Подготовка к удалению пакета
+
+set -e
+
+echo "=== Предудаления подготовка zstd 1.5.5 ==="
+
+INSTALL_PREFIX="${1:-.}"
+BIN_DIR="${INSTALL_PREFIX}/usr/bin"
+
+# Проверка что пакет установлен
+if ! command -v zstd &> /dev/null; then
+    echo "⚠ Внимание: zstd не найдена в системе"
+fi
+
+# Информирование пользователя
+echo "ℹ Удаляется zstd 1.5.5"
+
+# Проверка используется ли zstd в данный момент
+PIDS=$(lsof "$BIN_DIR/zstd" 2>/dev/null | awk 'NR>1 {print $2}' || echo "")
+if [ -n "$PIDS" ]; then
+    echo "⚠ Предупреждение: zstd используется процессами:"
+    ps -p "$PIDS" 2>/dev/null || true
+    echo "  Они будут завершены при удалении"
+fi
+
+# Сохранение информации о версии перед удалением
+if command -v zstd &> /dev/null; then
+    VERSION=$(zstd --version 2>/dev/null | head -n1)
+    echo "ℹ Текущая версия: $VERSION"
+fi
+
+# Удаление альтернатив из switch
+if command -v switch &> /dev/null; then
+    echo "ℹ Удаление альтернатив..."
+    switch --remove zstd "$BIN_DIR/zstd" 2>/dev/null || true
+    switch --remove zstdmt "$BIN_DIR/zstdmt" 2>/dev/null || true
+fi
+
+echo "✓ Подготовка к удалению завершена"
+exit 0

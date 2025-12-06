@@ -1,0 +1,56 @@
+#!/bin/bash
+# postremove script для zstd 1.5.5
+# Очистка после удаления пакета
+
+set -e
+
+echo "=== Постудаления очистка zstd 1.5.5 ==="
+
+PROFILE_D="/etc/profile.d"
+LD_CONFIG_D="/etc/ld.so.conf.d"
+
+# Удаление файла конфигурации профиля
+if [ -f "$PROFILE_D/zstd.sh" ]; then
+    echo "ℹ Удаление конфигурационного файла..."
+    rm -f "$PROFILE_D/zstd.sh"
+    echo "✓ Удален файл: /etc/profile.d/zstd.sh"
+fi
+
+# Удаление конфигурации ldconfig
+if [ -f "$LD_CONFIG_D/zstd.conf" ]; then
+    echo "ℹ Удаление конфигурации ldconfig..."
+    rm -f "$LD_CONFIG_D/zstd.conf"
+    
+    # Пересоздание кэша ldconfig
+    if command -v ldconfig &> /dev/null; then
+        ldconfig 2>/dev/null || true
+        echo "✓ Кэш ldconfig обновлен"
+    fi
+fi
+
+# Удаление оставшихся симлинков если они указывают на удаленный файл
+for link in /usr/bin/zstdcat /usr/bin/zstdmt; do
+    if [ -L "$link" ]; then
+        TARGET=$(readlink "$link")
+        if [ ! -e "$TARGET" ]; then
+            rm -f "$link"
+            echo "✓ Удален сломанный симлинк: $link"
+        fi
+    fi
+done
+
+# Очистка кэша динамического линкера (если нужно)
+if command -v ldconfig &> /dev/null; then
+    echo "ℹ Финальное обновление кэша библиотек..."
+    ldconfig 2>/dev/null || true
+fi
+
+# Информирование об альтернативах
+if command -v switch &> /dev/null; then
+    echo "ℹ Если требуется восстановить альтернативную версию zstd, используйте:"
+    echo "  switch --list zstd"
+    echo "  switch --set zstd <name>"
+fi
+
+echo "✓ Постудаления очистка завершена"
+exit 0

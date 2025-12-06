@@ -1,0 +1,23 @@
+{
+    "name": "zstd",
+    "version": "1.5.5",
+    "type": "binary",
+    "architecture": "aarch64",
+    "description": "Zstandard - fast real-time compression algorithm and data compression tool with high compression ratios",
+    "maintainer": "XCubicArnament",
+    "license": "BSD-3-Clause",
+    "tags": [
+        "compression",
+        "archiver",
+        "zstd",
+        "utilities"
+    ],
+    "homepage": "https://facebook.github.io/zstd/",
+    "dependencies": [],
+    "conflicts": [],
+    "provides": [
+        "compression-tool"
+    ],
+    "replaces": [],
+    "conf": []
+}

@@ -1,0 +1,41 @@
+#!/bin/bash
+# preinstall script для zstd 1.5.5
+# Проверка перед установкой пакета
+
+set -e
+
+echo "=== Предустановочная проверка zstd 1.5.5 ==="
+
+# Проверка архитектуры
+ARCH=$(uname -m)
+if [ "$ARCH" != "aarch64" ]; then
+    echo "⚠ Внимание: Пакет предназначен для aarch64, текущая архитектура: $ARCH"
+    echo "  Установка может работать некорректно."
+    # Не выходим с ошибкой - позволяем пользователю продолжить
+fi
+
+# Проверка если zstd уже установлен
+if command -v zstd &> /dev/null; then
+    INSTALLED_VERSION=$(zstd --version 2>/dev/null | grep -oP 'v\K[0-9.]+' || echo "unknown")
+    echo "ℹ zstd версия $INSTALLED_VERSION уже установлена"
+    echo "  Новая версия: 1.5.5"
+fi
+
+# Проверка обязательных зависимостей
+echo "ℹ Проверка зависимостей..."
+if ! ldd /lib64/libc.so.6 &> /dev/null && ! ldd /lib/x86_64-linux-gnu/libc.so.6 &> /dev/null 2> /dev/null; then
+    if ! ldconfig -p | grep -q "libc.so.6"; then
+        echo "⚠ Предупреждение: libc не найдена в ожидаемых местах"
+    fi
+fi
+
+# Проверка прав доступа для установки в системные пути
+if [ -w /usr/bin ] && [ -w /usr/lib ]; then
+    echo "✓ Права доступа: OK"
+else
+    echo "⚠ Внимание: Недостаточно прав для установки в /usr/bin или /usr/lib"
+    echo "  Может потребоваться использование sudo"
+fi
+
+echo "✓ Предустановочная проверка завершена"
+exit 0

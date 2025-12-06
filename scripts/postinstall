@@ -1,0 +1,101 @@
+#!/bin/bash
+# postinstall script для zstd 1.5.5
+# Настройка после установки пакета
+
+set -e
+
+echo "=== Постустановочная настройка zstd 1.5.5 ==="
+
+INSTALL_PREFIX="${1:-.}"
+BIN_DIR="${INSTALL_PREFIX}/usr/bin"
+LIB_DIR="${INSTALL_PREFIX}/usr/lib"
+PROFILE_D="/etc/profile.d"
+
+# Создание симлинков для zstdcat и zstdmt если их нет
+echo "ℹ Проверка симлинков..."
+if [ -f "$BIN_DIR/zstd" ]; then
+    # zstdcat
+    if [ ! -L "$BIN_DIR/zstdcat" ] && [ ! -f "$BIN_DIR/zstdcat" ]; then
+        ln -sf zstd "$BIN_DIR/zstdcat"
+        echo "✓ Создан симлинк: zstdcat -> zstd"
+    fi
+    
+    # zstdmt
+    if [ ! -L "$BIN_DIR/zstdmt" ] && [ ! -f "$BIN_DIR/zstdmt" ]; then
+        ln -sf zstd "$BIN_DIR/zstdmt"
+        echo "✓ Создан симлинк: zstdmt -> zstd"
+    fi
+fi
+
+# Обновление кэша динамического линкера
+if command -v ldconfig &> /dev/null && [ -f "$LIB_DIR/libzstd.so.1" ]; then
+    echo "ℹ Обновление кэша ldconfig..."
+    # Добавление пути в ldconfig если нужно
+    if [ "${INSTALL_PREFIX:-.}" != "." ] && [ -d "$LIB_DIR" ]; then
+        if ! grep -q "$LIB_DIR" /etc/ld.so.conf.d/* 2>/dev/null; then
+            if [ -w /etc/ld.so.conf.d/ ]; then
+                echo "$LIB_DIR" > /etc/ld.so.conf.d/zstd.conf
+                ldconfig
+                echo "✓ Добавлена конфигурация для ldconfig"
+            fi
+        fi
+    fi
+fi
+
+# Установка переменных окружения через profile.d
+if [ -d "$PROFILE_D" ] && [ -w "$PROFILE_D" ]; then
+    echo "ℹ Создание файла конфигурации оболочки..."
+    cat > "$PROFILE_D/zstd.sh" << 'EOF'
+#!/bin/bash
+# Конфигурация для zstd
+
+# Экспорт пути к библиотекам если нужно
+if [ -d "/usr/lib/zstd" ]; then
+    export LD_LIBRARY_PATH="/usr/lib/zstd:${LD_LIBRARY_PATH}"
+fi
+
+# Алиасы для удобства
+alias zstd-version='zstd --version'
+alias zstd-help='zstd --help'
+
+# Поддержка автодополнения (если есть)
+if [ -f /etc/bash_completion.d/zstd ] 2>/dev/null; then
+    . /etc/bash_completion.d/zstd
+fi
+EOF
+    chmod 644 "$PROFILE_D/zstd.sh"
+    echo "✓ Создан файл конфигурации: /etc/profile.d/zstd.sh"
+fi
+
+# Регистрация альтернатив для команд
+if command -v switch &> /dev/null; then
+    echo "ℹ Регистрация альтернатив через switch..."
+    
+    # Основная команда zstd
+    if [ -f "$BIN_DIR/zstd" ]; then
+        switch --install /usr/bin/zstd zstd "$BIN_DIR/zstd" 30 2>/dev/null || \
+        switch --install /usr/bin/zstd zstd-system "$BIN_DIR/zstd" 30 || \
+        echo "  (switch может требовать sudo для установки альтернатив)"
+    fi
+    
+    # Компрессор с поддержкой потоков
+    if [ -L "$BIN_DIR/zstdmt" ]; then
+        switch --install /usr/bin/zstdmt zstdmt "$BIN_DIR/zstdmt" 30 2>/dev/null || true
+    fi
+fi
+
+# Проверка корректности установки
+echo "ℹ Проверка установки..."
+if command -v zstd &> /dev/null; then
+    VERSION=$(zstd --version 2>/dev/null | head -n1)
+    echo "✓ zstd установлен: $VERSION"
+else
+    echo "⚠ Предупреждение: zstd недоступна в PATH"
+fi
+
+if [ -f "$LIB_DIR/libzstd.so.1" ] || [ -f "/usr/lib/libzstd.so.1" ]; then
+    echo "✓ Библиотека libzstd установлена"
+fi
+
+echo "✓ Постустановочная настройка завершена"
+exit 0
